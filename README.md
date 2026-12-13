@@ -35,9 +35,9 @@ cmake --build build
 ctest --test-dir build --output-on-failure
 ```
 
-The test option fetches GoogleTest. CI builds and runs the suite on pushes and pull requests. `minimat_bench` prints CSV timings for ten dense algebra and indexing workloads. These timings are **not** a MATLAB comparison; no 1.5× claim is made.
+The test option fetches GoogleTest. The suite contains 186 GoogleTest cases, and GitHub Actions builds and runs it on pushes and pull requests. `minimat_bench` prints CSV timings for ten dense algebra and indexing workloads. These timings are **not** a MATLAB comparison; no 1.5× claim is made.
 
 ## Current limits
 
-This implementation is still a subset. Expressions are evaluated during recursive descent rather than stored in an AST. Cell arrays support one-dimensional literals and content reads, but not nested cell assignment. Full MATLAB syntax, general nonsymmetric eigensystems, and full SVD factors are not implemented. The suite is smaller than 150 tests. The project description should be updated only after these features and performance claims are verified.
+This implementation is still a subset. Expressions are evaluated during recursive descent rather than stored in an AST. Cell arrays support one-dimensional literals and content reads, but not nested cell assignment. Full MATLAB syntax, general nonsymmetric eigensystems, and full SVD factors are not implemented. The performance claim should be added only after a controlled MATLAB comparison.
 
