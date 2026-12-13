@@ -47,8 +47,8 @@ public:
         for(size_t d=0;d<idx.size();++d){if(idx[d]>=shape_[d])throw std::runtime_error("index out of bounds");out+=idx[d]*stride;stride*=shape_[d];}
         return out;
     }
-    double at(size_t r,size_t c) const {return linear(c*rows()+r);}
-    double& at(size_t r,size_t c) {return linear(c*rows()+r);}
+    double at(size_t r,size_t c) const {if(r>=rows()||c>=cols())throw std::runtime_error("index out of bounds");return linear(c*rows()+r);}
+    double& at(size_t r,size_t c) {if(r>=rows()||c>=cols())throw std::runtime_error("index out of bounds");return linear(c*rows()+r);}
     Array reshape(std::vector<size_t> s) const {if(count(s)!=size())throw std::runtime_error("reshape size mismatch");Array a=*this;a.shape_=std::move(s);return a;}
     Array transpose() const {if(shape_.size()!=2)throw std::runtime_error("transpose requires a matrix");Array out({cols(),rows()});for(size_t c=0;c<cols();++c)for(size_t r=0;r<rows();++r)out.at(c,r)=at(r,c);return out;}
 };
@@ -57,7 +57,7 @@ inline std::vector<size_t> broadcast_shape(const Array& a,const Array& b){
     size_t rank=std::max(a.shape().size(),b.shape().size());std::vector<size_t> out(rank,1);
     for(size_t d=0;d<rank;++d){size_t x=d<a.shape().size()?a.shape()[d]:1,y=d<b.shape().size()?b.shape()[d]:1;
         if(x!=y&&x!=1&&y!=1)throw std::runtime_error("broadcast dimensions disagree");
-        out[d]=std::max(x,y);}
+        out[d]=(x==1?y:y==1?x:x);}
     return out;
 }
 template<class F> Array broadcast(const Array& a,const Array& b,F f){
@@ -103,7 +103,17 @@ inline Array eye(size_t n){Array out({n,n});for(size_t i=0;i<n;++i)out.at(i,i)=1
 inline Array zeros(size_t r,size_t c){return Array({r,c});}
 inline Array ones(size_t r,size_t c){Array out({r,c});for(size_t i=0;i<out.size();++i)out.linear(i)=1;return out;}
 inline Array sum(const Array&a){double x=0;for(double v:a.values())x+=v;return Array(x);}
-inline Array diag(const Array&a){if(a.rows()!=a.cols())throw std::runtime_error("diag requires square matrix");Array out({a.rows(),1});for(size_t i=0;i<a.rows();++i)out.linear(i)=a.at(i,i);return out;}
+inline Array sum_dim(const Array&a,size_t dimension){
+    if(dimension>=a.shape().size())return a;
+    auto shape=a.shape();size_t width=shape[dimension];shape[dimension]=1;Array out(shape);
+    size_t stride=1;for(size_t d=0;d<dimension;++d)stride*=a.shape()[d];
+    for(size_t i=0;i<a.size();++i){size_t offset=(i/(stride*width))*stride+i%stride;out.linear(offset)+=a.linear(i);}
+    return out;
+}
+inline Array diag(const Array&a){
+    if(a.rows()==1||a.cols()==1){Array out({a.size(),a.size()});for(size_t i=0;i<a.size();++i)out.at(i,i)=a.linear(i);return out;}
+    Array out({std::min(a.rows(),a.cols()),1});for(size_t i=0;i<out.size();++i)out.linear(i)=a.at(i,i);return out;
+}
 // Symmetric Jacobi eigenvalue iteration; returns eigenvalues in a column vector.
 inline Array eig(const Array&input){
     if(input.rows()!=input.cols())throw std::runtime_error("eig requires square matrix");
